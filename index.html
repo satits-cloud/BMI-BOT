@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sea Care - ทะเล อาสาดูแล | แอปคำนวณ BMI</title>
+  
+  <!-- ฟอนต์ภาษาไทยอ่านง่าย สดใส น่ารัก -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ==========================================================================
+       1. ตัวแปรสี (Color Palette ตามแบบร่าง)
+       - สีพื้นหลัง: ชมพูสดใสพาสเทลไล่สี
+       - สีหลัก: ฟ้าพาสเทล
+       - สีรอง: น้ำเงินทะเล
+       ========================================================================== */
+    :root {
+      --bg-pink-top: #FFE3EE;
+      --bg-pink-mid: #FFC4DA;
+      --bg-pink-bot: #FFAEC9;
+      
+      --primary-pastel-blue: #A5E1FA;
+      --primary-blue-light: #D4F1FE;
+      --primary-blue-soft: #88D3F5;
+      
+      --secondary-ocean-blue: #155A9C;
+      --secondary-ocean-dark: #0D3F73;
+      --secondary-ocean-bright: #1E78CC;
+
+      --accent-coral: #FF6B7A;
+      --accent-starfish: #FF8E6E;
+      --accent-sand: #FFF6E5;
+      --white: #FFFFFF;
+      --text-main: #0F3D68;
+      --text-muted: #2B6294;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Prompt', sans-serif;
+      color: var(--text-main);
+      min-height: 100vh;
+      /* สีพื้นหลังชมพูสดใสพาสเทลไล่สี */
+      background: linear-gradient(160deg, var(--bg-pink-top) 0%, var(--bg-pink-mid) 52%, var(--bg-pink-bot) 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 14px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* ฟองอากาศลอยตกแต่งพื้นหลังให้รู้สึกเหมือนอยู่ใต้ทะเล */
+    .bubbles-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .bubble {
+      position: absolute;
+      bottom: -60px;
+      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.85), rgba(165, 225, 250, 0.35));
+      border: 1.5px solid rgba(255, 255, 255, 0.7);
+      border-radius: 50%;
+      animation: floatUp linear infinite;
+    }
+
+    .bubble:nth-child(1) { width: 28px; height: 28px; left: 8%; animation-duration: 11s; animation-delay: 0s; }
+    .bubble:nth-child(2) { width: 18px; height: 18px; left: 22%; animation-duration: 8s; animation-delay: 2s; }
+    .bubble:nth-child(3) { width: 42px; height: 42px; left: 78%; animation-duration: 14s; animation-delay: 1s; }
+    .bubble:nth-child(4) { width: 22px; height: 22px; left: 90%; animation-duration: 9.5s; animation-delay: 3s; }
+    .bubble:nth-child(5) { width: 15px; height: 15px; left: 48%; animation-duration: 7.5s; animation-delay: 4s; }
+    .bubble:nth-child(6) { width: 34px; height: 34px; left: 62%; animation-duration: 12s; animation-delay: 1.5s; }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) translateX(0); opacity: 0; }
+      15% { opacity: 0.75; }
+      85% { opacity: 0.65; }
+      100% { transform: translateY(-110vh) translateX(18px); opacity: 0; }
+    }
+
+    @keyframes gentleBob {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(2deg); }
+    }
+
+    @keyframes swimWave {
+      0%, 100% { transform: translateX(0px) rotate(-2deg); }
+      50% { transform: translateX(5px) rotate(2deg); }
+    }
+
+    .anim-bob { animation: gentleBob 3.2s ease-in-out infinite; }
+    .anim-swim { animation: swimWave 4s ease-in-out infinite; }
+
+    /* ==========================================================================
+       2. โครงสร้างหลักของแอป (App Shell)
+       ========================================================================== */
+    .app-container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 460px; /* ขนาดเหมาะกับมือถือแนวตั้ง */
+      background: rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 3px solid var(--secondary-ocean-blue);
+      border-radius: 30px;
+      box-shadow: 0 14px 32px rgba(21, 90, 156, 0.22), inset 0 2px 6px rgba(255, 255, 255, 0.7);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ==========================================================================
+       3. ส่วนหัว (Header) - ชื่อแอป Sea Care + สัตว์ทะเลน่ารัก
+       ========================================================================== */
+    .app-header {
+      padding: 16px 18px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      position: relative;
+    }
+
+    .header-mascots-left,
+    .header-mascots-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ซ่อนแมงกะพรุนด้านขวาในแนวตั้ง เพื่อตามแบบร่างแนวตั้ง (โชว์วาฬซ้าย + ปลาดาวขวา) */
+    .landscape-only-icon {
+      display: none;
+    }
+
+    .brand-title-box {
+      text-align: center;
+    }
+
+    .brand-title {
+      font-family: 'Fredoka', 'Prompt', sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--secondary-ocean-blue);
+      line-height: 1.05;
+      letter-spacing: 0.5px;
+      text-shadow: 2px 2px 0px #FFFFFF, 0 4px 10px rgba(21, 90, 156, 0.18);
+    }
+
+    .brand-subtitle {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--secondary-ocean-dark);
+      background: rgba(255, 255, 255, 0.65);
+      padding: 2px 12px;
+      border-radius: 999px;
+      display: inline-block;
+      margin-top: 3px;
+      border: 1.5px solid var(--primary-pastel-blue);
+    }
+
+    /* ==========================================================================
+       4. พื้นที่เนื้อหาหลัก (จัดวางตามแบบร่างแนวตั้งเป็นค่าเริ่มต้น)
+       ========================================================================== */
+    .main-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 4px 16px 0;
+    }
+
+    .section-heading {
+      text-align: center;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--secondary-ocean-blue);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    /* การ์ดกรอกข้อมูล (สีหลัก: ฟ้าพาสเทล + ขอบสีรอง: น้ำเงินทะเล) */
+    .inputs-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .input-card {
+      background: linear-gradient(135deg, var(--primary-blue-light) 0%, var(--primary-pastel-blue) 100%);
+      border: 2.5px solid var(--secondary-ocean-blue);
+      border-radius: 20px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 4px 0 var(--secondary-ocean-blue);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .input-card:focus-within {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 var(--secondary-ocean-blue), 0 0 0 4px rgba(165, 225, 250, 0.55);
+      background: #E5F6FF;
+    }
+
+    .input-icon-badge {
+      width: 50px;
+      height: 50px;
+      min-width: 50px;
+      background: var(--secondary-ocean-blue);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2);
+    }
+
+    .input-field-group {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .input-label {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--secondary-ocean-dark);
+      margin-bottom: 3px;
+    }
+
+    .ocean-input {
+      width: 100%;
+      background: var(--white);
+      border: 2px solid var(--secondary-ocean-bright);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--secondary-ocean-dark);
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .ocean-input::placeholder {
+      color: #7FAAC9;
+      font-weight: 400;
+      font-size: 0.9rem;
+    }
+
+    .ocean-input:focus {
+      border-color: var(--secondary-ocean-blue);
+    }
+
+    /* กล่องแจ้งเตือนเมื่อกรอกข้อมูลไม่ครบหรือผิดพลาด */
+    .error-banner {
+      display: none;
+      background: #FFF0F3;
+      border: 2px solid #E63956;
+      color: #B81D38;
+      border-radius: 16px;
+      padding: 10px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      align-items: center;
+      gap: 10px;
+      animation: shake 0.35s ease;
+    }
+
+    .error-banner.show {
+      display: flex;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    /* ปุ่ม Start เด่นชัดตามแบบร่าง */
+    .action-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      margin: 4px 0;
+    }
+
+    .btn-start {
+      background: linear-gradient(180deg, #FF758F 0%, #E64866 100%);
+      color: var(--white);
+      font-family: 'Fredoka', 'Prompt', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      padding: 11px 38px;
+      border: 3px solid var(--secondary-ocean-blue);
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow: 0 5px 0 var(--secondary-ocean-blue), 0 8px 18px rgba(230, 72, 102, 0.35);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+      position: relative;
+      z-index: 2;
+    }
+
+    .btn-start:hover {
+      filter: brightness(1.05);
+      transform: translateY(-2px);
+      box-shadow: 0 7px 0 var(--secondary-ocean-blue), 0 10px 20px rgba(230, 72, 102, 0.4);
+    }
+
+    .btn-start:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--secondary-ocean-blue);
+    }
+
+    .btn-reset {
+      margin-top: 6px;
+      background: rgba(255, 255, 255, 0.75);
+      border: 1.5px solid var(--secondary-ocean-blue);
+      color: var(--secondary-ocean-blue);
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 3px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-reset:hover {
+      background: var(--white);
+    }
+
+    /* ปลาดาวตกแต่งตรงกลาง (โชว์ชัดเจนในแนวนอนตามแบบร่าง) */
+    .center-starfish-decor {
+      display: none;
+    }
+
+    /* ==========================================================================
+       5. โซนคลื่นน้ำทะเลด้านล่าง & แสดงผล BMI (รูปภาพ + ตัวเลข + ข้อความ + คำแนะนำ)
+       ========================================================================== */
+    .ocean-wave-divider {
+      width: 100%;
+      line-height: 0;
+      margin-top: 4px;
+    }
+
+    .ocean-wave-divider svg {
+      width: 100%;
+      height: 26px;
+      display: block;
+    }
+
+    .result-ocean-zone {
+      background: linear-gradient(180deg, #56B8EB 0%, var(--secondary-ocean-blue) 100%);
+      padding: 10px 16px 18px;
+      color: var(--white);
+      position: relative;
+    }
+
+    .result-card {
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--text-main);
+      border: 2.5px solid var(--secondary-ocean-dark);
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: 0 6px 16px rgba(13, 63, 115, 0.25);
+    }
+
+    .result-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* กล่องซ้าย/บน: ผลการคำนวณ BMI (รูปภาพ + ตัวเลข 2 ตำแหน่ง + ข้อความ) */
+    .bmi-score-box {
+      background: linear-gradient(135deg, #E6F6FF 0%, var(--primary-pastel-blue) 100%);
+      border: 2px solid var(--secondary-ocean-bright);
+      border-radius: 16px;
+      padding: 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .result-box-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--secondary-ocean-blue);
+      background: var(--white);
+      padding: 2px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--primary-blue-soft);
+      margin-bottom: 8px;
+    }
+
+    .bmi-visual-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .bmi-mascot-frame {
+      width: 78px;
+      height: 78px;
+      min-width: 78px;
+      background: var(--white);
+      border: 2.5px solid var(--secondary-ocean-blue);
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(21, 90, 156, 0.15);
+      padding: 4px;
+    }
+
+    .bmi-number-wrap {
+      text-align: left;
+    }
+
+    .bmi-value {
+      font-family: 'Fredoka', 'Prompt', sans-serif;
+      font-size: 2.35rem;
+      font-weight: 700;
+      color: var(--secondary-ocean-blue);
+      line-height: 1;
+    }
+
+    .bmi-status-badge {
+      display: inline-block;
+      margin-top: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--white);
+      background: var(--secondary-ocean-bright);
+    }
+
+    /* กล่องขวา/ล่าง: คำแนะนำว่าควรลดหรือเพิ่มน้ำหนัก และวิธีปฏิบัติ */
+    .bmi-advice-box {
+      background: #FFF9FC;
+      border: 2px dashed var(--secondary-ocean-bright);
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .advice-goal-banner {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--secondary-ocean-dark);
+      background: var(--primary-blue-light);
+      padding: 6px 10px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-left: 4px solid var(--secondary-ocean-blue);
+    }
+
+    .advice-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.85rem;
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    .advice-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+    }
+
+    .advice-bullet {
+      color: var(--secondary-ocean-bright);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .disclaimer-note {
+      text-align: center;
+      font-size: 0.72rem;
+      color: rgba(255, 255, 255, 0.9);
+      margin-top: 8px;
+    }
+
+    /* ==========================================================================
+       6. การจัดวางสำหรับหน้าจอแนวนอน (Landscape Mode ตามแบบร่างด้านขวา)
+       - ด้านบน: ไอคอนสัตว์ทะเลเรียงซ้าย (ปลา, เต่า, วาฬ) + ชื่อ Sea Care ตรงกลาง + แมงกะพรุนขวา
+       - ด้านล่างแบ่ง 2 ฝั่ง:
+         ฝั่งซ้าย: กล่องน้ำหนัก (kg) บน + กล่องส่วนสูง (cm) ล่าง
+         ตรงกลาง: ปลาดาวสีส้มแดงตกแต่ง
+         ฝั่งขวาบน: ปุ่ม Start ขนาดใหญ่บนคลื่นน้ำ
+         ฝั่งขวาล่าง: แบ่ง 2 ช่องคู่กัน "ผลการคำนวณ BMI" | "คำแนะนำ"
+       ========================================================================== */
+    @media (orientation: landscape) and (min-width: 560px) {
+      body {
+        padding: 10px 16px;
+      }
+
+      .app-container {
+        max-width: 920px;
+        border-radius: 26px;
+      }
+
+      .app-header {
+        padding: 10px 22px 6px;
+        justify-content: space-between;
+      }
+
+      .landscape-only-icon {
+        display: inline-flex;
+      }
+
+      .brand-title-box {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+      }
+
+      .brand-title {
+        font-size: 1.85rem;
+      }
+
+      .brand-subtitle {
+        font-size: 0.88rem;
+        margin-top: 0;
+      }
+
+      /* ซ่อนหัวข้อ "คำนวณค่า BMI" แยกบรรทัด เพื่อให้ประหยัดพื้นที่แนวตั้งเหมือนในแบบร่างแนวนอน */
+      .section-heading {
+        display: none;
+      }
+
+      .main-grid {
+        display: grid;
+        grid-template-columns: 0.95fr auto 1.35fr;
+        grid-template-rows: auto 1fr;
+        gap: 10px 12px;
+        padding: 4px 18px 14px;
+        align-items: stretch;
+      }
+
+      /* ฝั่งซ้าย: ช่องกรอกน้ำหนักและส่วนสูง */
+      .inputs-wrapper {
+        grid-column: 1 / 2;
+        grid-row: 1 / 3;
+        justify-content: center;
+        gap: 12px;
+      }
+
+      .input-card {
+        padding: 10px 12px;
+      }
+
+      /* ตรงกลาง: ปลาดาวน่ารักตกแต่งเหมือนภาพร่าง */
+      .center-starfish-decor {
+        grid-column: 2 / 3;
+        grid-row: 1 / 3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 2px;
+      }
+
+      /* ฝั่งขวาบน: ปุ่ม Start */
+      .action-area {
+        grid-column: 3 / 4;
+        grid-row: 1 / 2;
+        flex-direction: row;
+        gap: 12px;
+        margin: 0;
+        background: linear-gradient(180deg, rgba(165, 225, 250, 0.45) 0%, rgba(30, 120, 204, 0.25) 100%);
+        border: 2px solid var(--secondary-ocean-blue);
+        border-radius: 18px;
+        padding: 8px 14px;
+      }
+
+      .btn-start {
+        font-size: 1.4rem;
+        padding: 8px 34px;
+      }
+
+      .btn-reset {
+        margin-top: 0;
+      }
+
+      /* ฝั่งขวาล่าง: โซนแสดงผลและคำแนะนำ */
+      .ocean-wave-divider {
+        display: none;
+      }
+
+      .result-ocean-zone {
+        grid-column: 3 / 4;
+        grid-row: 2 / 3;
+        border-radius: 20px;
+        border: 2.5px solid var(--secondary-ocean-blue);
+        padding: 10px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+
+      .result-card {
+        padding: 10px;
+        border-radius: 15px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      /* แบ่งครึ่งซ้ายขวาในกล่องผลลัพธ์: ผลการคำนวณ BMI | คำแนะนำ */
+      .result-grid {
+        display: grid;
+        grid-template-columns: 0.9fr 1.1fr;
+        gap: 10px;
+        align-items: stretch;
+      }
+
+      .bmi-score-box {
+        padding: 8px;
+      }
+
+      .bmi-visual-row {
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .bmi-mascot-frame {
+        width: 64px;
+        height: 64px;
+        min-width: 64px;
+      }
+
+      .bmi-number-wrap {
+        text-align: center;
+      }
+
+      .bmi-value {
+        font-size: 1.95rem;
+      }
+
+      .bmi-advice-box {
+        padding: 9px 10px;
+      }
+
+      .advice-goal-banner {
+        font-size: 0.85rem;
+        padding: 4px 8px;
+        margin-bottom: 6px;
+      }
+
+      .advice-list {
+        font-size: 0.78rem;
+        gap: 4px;
+      }
+
+      .disclaimer-note {
+        margin-top: 5px;
+        font-size: 0.68rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ฟองอากาศพื้นหลัง -->
+  <div class="bubbles-bg" aria-hidden="true">
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+  </div>
+
+  <!-- กรอบแอปหลัก -->
+  <main class="app-container">
+    
+    <!-- ส่วนหัว: ชื่อแอป Sea Care + ทะเล อาสาดูแล + การ์ตูนสัตว์ทะเล -->
+    <header class="app-header">
+      <div class="header-mascots-left">
+        <!-- ไอคอนปลาการ์ตูน (แสดงในแนวนอนตามแบบร่าง) -->
+        <svg class="landscape-only-icon anim-swim" width="36" height="36" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path d="M46 32C46 21 35 15 23 15C13 15 8 24 8 32C8 40 13 49 23 49C35 49 46 43 46 32Z" fill="#FF8C42" stroke="#155A9C" stroke-width="3"/>
+          <path d="M45 32L57 21V43L45 32Z" fill="#FFB347" stroke="#155A9C" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M25 15.5C23 24 23 40 25 48.5" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="16" cy="29" r="2.8" fill="#155A9C"/>
+          <circle cx="15.2" cy="28.2" r="1" fill="#FFFFFF"/>
+        </svg>
+
+        <!-- ไอคอนเต่าทะเลน่ารัก (แสดงในแนวนอนตามแบบร่าง) -->
+        <svg class="landscape-only-icon anim-bob" width="36" height="36" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <ellipse cx="14" cy="26" rx="6" ry="4" transform="rotate(-25 14 26)" fill="#6CD4A0" stroke="#155A9C" stroke-width="2.8"/>
+          <ellipse cx="50" cy="26" rx="6" ry="4" transform="rotate(25 50 26)" fill="#6CD4A0" stroke="#155A9C" stroke-width="2.8"/>
+          <ellipse cx="18" cy="46" rx="5" ry="3.5" transform="rotate(25 18 46)" fill="#6CD4A0" stroke="#155A9C" stroke-width="2.8"/>
+          <ellipse cx="46" cy="46" rx="5" ry="3.5" transform="rotate(-25 46 46)" fill="#6CD4A0" stroke="#155A9C" stroke-width="2.8"/>
+          <circle cx="32" cy="14" r="7" fill="#6CD4A0" stroke="#155A9C" stroke-width="2.8"/>
+          <circle cx="29.5" cy="12.5" r="1.5" fill="#155A9C"/>
+          <circle cx="34.5" cy="12.5" r="1.5" fill="#155A9C"/>
+          <ellipse cx="32" cy="34" rx="16" ry="18" fill="#3BA99C" stroke="#155A9C" stroke-width="3"/>
+          <path d="M32 20L41 28L38 42H26L23 28L32 20Z" fill="#7CE0C3" stroke="#155A9C" stroke-width="2"/>
+        </svg>
+
+        <!-- ไอคอนปลาวาฬน้อยยิ้มสดใส (แสดงทั้งแนวตั้งและแนวนอน) -->
+        <svg class="anim-bob" width="52" height="46" viewBox="0 0 72 60" fill="none" aria-label="การ์ตูนปลาวาฬ">
+          <!-- น้ำพุบนหัววาฬ -->
+          <path d="M34 14C34 8 28 6 25 9M34 14C34 8 40 6 43 9" stroke="#1E78CC" stroke-width="2.8" stroke-linecap="round"/>
+          <!-- ตัวปลาวาฬ -->
+          <path d="M12 34C12 21 22 14 36 14C48 14 55 21 56 31L65 23C66 28 64 34 59 36C64 38 66 43 64 47L54 40C50 46 42 49 32 49C19 49 12 43 12 34Z" fill="#64C5F6" stroke="#155A9C" stroke-width="3" stroke-linejoin="round"/>
+          <!-- ท้องสีขาว -->
+          <path d="M13 36C18 43 32 45 46 41C42 47 35 49 28 49C19 49 13 43 13 36Z" fill="#FFFFFF"/>
+          <!-- ตาและแก้มแดง -->
+          <circle cx="22" cy="30" r="2.8" fill="#155A9C"/>
+          <circle cx="21.2" cy="29.2" r="1" fill="#FFFFFF"/>
+          <ellipse cx="27" cy="34" rx="3" ry="1.8" fill="#FF8FA3"/>
+          <path d="M16 36C18 38.5 22 38.5 24 36" stroke="#155A9C" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div class="brand-title-box">
+        <h1 class="brand-title">Sea Care</h1>
+        <p class="brand-subtitle">ทะเล อาสาดูแล</p>
+      </div>
+
+      <div class="header-mascots-right">
+        <!-- ปลาดาวน่ารัก (แสดงในแนวตั้งตามแบบร่าง) -->
+        <svg class="anim-swim" width="42" height="42" viewBox="0 0 64 64" fill="none" aria-label="การ์ตูนปลาดาว">
+          <path d="M32 7L39.2 22.3L56 24.5L43.6 36.2L46.8 53L32 44.8L17.2 53L20.4 36.2L8 24.5L24.8 22.3L32 7Z" fill="#FF8E6E" stroke="#155A9C" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="28" cy="30" r="2.2" fill="#155A9C"/>
+          <circle cx="36" cy="30" r="2.2" fill="#155A9C"/>
+          <path d="M29.5 34.5C31 36.2 33 36.2 34.5 34.5" stroke="#155A9C" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+
+        <!-- แมงกะพรุนน่ารัก (แสดงในแนวนอนตามแบบร่างมุมขวาบน) -->
+        <svg class="landscape-only-icon anim-bob" width="42" height="44" viewBox="0 0 64 68" fill="none" aria-label="การ์ตูนแมงกะพรุน">
+          <path d="M14 32C14 19 22 10 32 10C42 10 50 19 50 32C50 35 45 37 32 37C19 37 14 35 14 32Z" fill="#9D8DF1" stroke="#155A9C" stroke-width="3"/>
+          <path d="M21 37C19 44 23 50 20 57M28 37C27 45 30 51 28 59M36 37C37 45 34 51 36 59M43 37C45 44 41 50 44 57" stroke="#155A9C" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="26" cy="25" r="2.2" fill="#155A9C"/>
+          <circle cx="38" cy="25" r="2.2" fill="#155A9C"/>
+          <path d="M29.5 28.5C31 30 33 30 34.5 28.5" stroke="#155A9C" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </header>
+
+    <!-- พื้นที่หลัก: ช่องกรอกข้อมูล + ปุ่ม Start + ส่วนแสดงผล -->
+    <div class="main-grid">
+      
+      <!-- ฝั่งซ้าย / ด้านบน: กล่องกรอกน้ำหนักและส่วนสูง -->
+      <section class="inputs-wrapper" aria-label="กรอกข้อมูลร่างกาย">
+        <h2 class="section-heading">
+          <span>🐚</span> คำนวณค่า BMI <span>🐚</span>
+        </h2>
+
+        <!-- กล่องที่ 1: น้ำหนัก (kg) -->
+        <div class="input-card">
+          <div class="input-icon-badge" aria-hidden="true">
+            <!-- ไอคอนตาชั่งน้ำหนัก -->
+            <svg width="32" height="32" viewBox="0 0 48 48" fill="none">
+              <rect x="6" y="8" width="36" height="32" rx="8" fill="#A5E1FA" stroke="#FFFFFF" stroke-width="2.5"/>
+              <path d="M15 21C15 16 19 13 24 13C29 13 33 16 33 21H15Z" fill="#FFFFFF"/>
+              <path d="M24 21L28 16" stroke="#FF6B7A" stroke-width="2.8" stroke-linecap="round"/>
+              <circle cx="24" cy="21" r="2" fill="#155A9C"/>
+              <rect x="13" y="27" width="8" height="8" rx="2" fill="#FFFFFF" opacity="0.75"/>
+              <rect x="27" y="27" width="8" height="8" rx="2" fill="#FFFFFF" opacity="0.75"/>
+            </svg>
+          </div>
+          <div class="input-field-group">
+            <label for="weightInput" class="input-label">น้ำหนัก (kg)</label>
+            <input 
+              type="number" 
+              id="weightInput" 
+              class="ocean-input" 
+              placeholder="กรอกน้ำหนัก เช่น 52.5" 
+              step="0.1" 
+              min="1" 
+              max="500"
+              inputmode="decimal"
+            >
+          </div>
+        </div>
+
+        <!-- กล่องที่ 2: ส่วนสูง (cm) -->
+        <div class="input-card">
+          <div class="input-icon-badge" aria-hidden="true">
+            <!-- ไอคอนไม้บรรทัดวัดส่วนสูง -->
+            <svg width="32" height="32" viewBox="0 0 48 48" fill="none">
+              <rect x="14" y="5" width="20" height="38" rx="5" fill="#FFE082" stroke="#FFFFFF" stroke-width="2.5"/>
+              <line x1="14" y1="13" x2="22" y2="13" stroke="#155A9C" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="14" y1="20" x2="19" y2="20" stroke="#155A9C" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="14" y1="27" x2="22" y2="27" stroke="#155A9C" stroke-width="2.5" stroke-linecap="round"/>
+              <line x1="14" y1="34" x2="19" y2="34" stroke="#155A9C" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="input-field-group">
+            <label for="heightInput" class="input-label">ส่วนสูง (cm)</label>
+            <input 
+              type="number" 
+              id="heightInput" 
+              class="ocean-input" 
+              placeholder="กรอกส่วนสูง เช่น 165" 
+              step="0.1" 
+              min="30" 
+              max="300"
+              inputmode="decimal"
+            >
+          </div>
+        </div>
+
+        <!-- กล่องแจ้งเตือนหากกรอกข้อมูลไม่ครบหรือค่าไม่ถูกต้อง -->
+        <div id="errorBox" class="error-banner" role="alert">
+          <span style="font-size: 1.3rem;">🦀</span>
+          <span id="errorText">กรุณากรอกน้ำหนักและส่วนสูงให้ครบถ้วนและถูกต้อง</span>
+        </div>
+      </section>
+
+      <!-- ปลาดาวตกแต่งตรงกลาง (แสดงในแนวนอนตามภาพร่าง) -->
+      <div class="center-starfish-decor" aria-hidden="true">
+        <svg class="anim-bob" width="58" height="58" viewBox="0 0 64 64" fill="none">
+          <path d="M32 6L39.5 22L57 24.5L44.2 36.8L47.4 54L32 45.6L16.6 54L19.8 36.8L7 24.5L24.5 22L32 6Z" fill="#FF6B7A" stroke="#155A9C" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="27.5" cy="30" r="2.3" fill="#FFFFFF"/>
+          <circle cx="36.5" cy="30" r="2.3" fill="#FFFFFF"/>
+          <circle cx="27.5" cy="30" r="1.1" fill="#155A9C"/>
+          <circle cx="36.5" cy="30" r="1.1" fill="#155A9C"/>
+          <path d="M29 35C31 37 33 37 35 35" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <!-- ปุ่ม Start ตามแบบร่าง -->
+      <div class="action-area">
+        <button type="button" id="startBtn" class="btn-start">
+          <span>Start</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M6 4L20 12L6 20V4Z"/>
+          </svg>
+        </button>
+        <button type="button" id="resetBtn" class="btn-reset">ล้างค่า</button>
+      </div>
+
+      <!-- คลื่นน้ำทะเลคั่นส่วนผลลัพธ์ (แนวตั้ง) -->
+      <div class="ocean-wave-divider" aria-hidden="true">
+        <svg viewBox="0 0 1440 100" preserveAspectRatio="none">
+          <path fill="#56B8EB" d="M0,45 C240,95 480,0 720,45 C960,90 1200,10 1440,50 L1440,100 L0,100 Z"></path>
+        </svg>
+      </div>
+
+      <!-- โซนแสดงผล BMI: รูปภาพ + ตัวเลข + ข้อความ + คำแนะนำ -->
+      <section class="result-ocean-zone" aria-live="polite">
+        <div class="result-card">
+          <div class="result-grid">
+            
+            <!-- กล่องแสดงผลการคำนวณ BMI -->
+            <div class="bmi-score-box">
+              <div class="result-box-title">ผลการคำนวณ BMI</div>
+              <div class="bmi-visual-row">
+                <!-- รูปภาพการ์ตูนสัตว์ทะเลเปลี่ยนตามเกณฑ์ BMI -->
+                <div id="bmiMascot" class="bmi-mascot-frame">
+                  <!-- ภาพเริ่มต้นก่อนคำนวณ -->
+                  <svg width="58" height="58" viewBox="0 0 64 64" fill="none">
+                    <circle cx="32" cy="32" r="26" fill="#D4F1FE"/>
+                    <path d="M16 36C16 25 24 19 35 19C44 19 50 24 51 32L58 26C59 30 57 35 53 37C57 39 58 43 57 46L49 40C45 45 39 47 31 47C21 47 16 42 16 36Z" fill="#1E78CC"/>
+                    <circle cx="24" cy="31" r="2.5" fill="#FFFFFF"/>
+                    <path d="M20 37C22 39 25 39 27 37" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </div>
+
+                <!-- ตัวเลข BMI ทศนิยม 2 ตำแหน่ง และข้อความสถานะ -->
+                <div class="bmi-number-wrap">
+                  <div id="bmiNumber" class="bmi-value">--.--</div>
+                  <div id="bmiStatusText" class="bmi-status-badge">รอการคำนวณ</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- กล่องคำแนะนำ: บอกว่าควรลดหรือเพิ่มน้ำหนัก และวิธีปฏิบัติ -->
+            <div class="bmi-advice-box">
+              <div id="adviceGoal" class="advice-goal-banner">
+                <span>🌊</span>
+                <span>กรอกน้ำหนักและส่วนสูง แล้วกด Start</span>
+              </div>
+              <ul id="adviceList" class="advice-list">
+                <li><span class="advice-bullet">•</span><span>ระบบจะคำนวณค่า BMI แบบทศนิยม 2 ตำแหน่ง</span></li>
+                <li><span class="advice-bullet">•</span><span>พร้อมแนะนำว่าควร <b>เพิ่มน้ำหนัก</b> หรือ <b>ลดน้ำหนัก</b> อย่างเหมาะสม</span></li>
+              </ul>
+            </div>
+
+          </div>
+        </div>
+        <p class="disclaimer-note">* ค่า BMI เป็นตัวชี้วัดสุขภาพเบื้องต้นสำหรับผู้ใหญ่ ไม่ใช่การวินิจฉัยทางการแพทย์</p>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    /**
+     * แอปคำนวณค่าดัชนีมวลกาย (BMI) - Sea Care (ทะเล อาสาดูแล)
+     * สูตรคำนวณ: BMI = น้ำหนัก (kg) ÷ [ส่วนสูง (cm) ÷ 100]^2
+     */
+    (function () {
+      const weightInput = document.getElementById('weightInput');
+      const heightInput = document.getElementById('heightInput');
+      const startBtn = document.getElementById('startBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const errorBox = document.getElementById('errorBox');
+      const errorText = document.getElementById('errorText');
+
+      const bmiMascot = document.getElementById('bmiMascot');
+      const bmiNumber = document.getElementById('bmiNumber');
+      const bmiStatusText = document.getElementById('bmiStatusText');
+      const adviceGoal = document.getElementById('adviceGoal');
+      const adviceList = document.getElementById('adviceList');
+
+      // ภาพการ์ตูนสัตว์ทะเลน่ารัก (SVG) สำหรับแต่ละระดับผลลัพธ์
+      const oceanMascots = {
+        underweight: `
+          <!-- ม้าน้ำน่ารัก (น้ำหนักน้อย/ผอม) -->
+          <svg width="62" height="62" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="28" fill="#FFF3D6"/>
+            <path d="M35 12C28 12 24 17 25 23C26 27 30 29 29 34C28 39 23 42 25 48C27 53 35 54 38 49C40 46 37 43 34 44C32 45 31 43 32 41C34 38 39 35 39 28C39 23 36 20 39 18L44 17L39 14C38 12.5 36.5 12 35 12Z" fill="#FFB74D" stroke="#155A9C" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="33" cy="17" r="2" fill="#155A9C"/>
+            <path d="M24 26L19 24L20 30L25 29" fill="#FFE082" stroke="#155A9C" stroke-width="2"/>
+          </svg>
+        `,
+        normal: `
+          <!-- โลมายิ้มสดใส (สมส่วน/สุขภาพดี) -->
+          <svg width="62" height="62" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="28" fill="#D4F7EC"/>
+            <path d="M13 38C15 24 27 16 40 19C46 20 50 24 52 29L57 31L51 34C48 41 40 45 31 44L27 50L25 43C19 42 15 40 13 38Z" fill="#4DD0E1" stroke="#155A9C" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M31 18L34 11L38 19" fill="#4DD0E1" stroke="#155A9C" stroke-width="2.5" stroke-linejoin="round"/>
+            <circle cx="43" cy="27" r="2.2" fill="#155A9C"/>
+            <path d="M45 32C47 33.5 49 33 50 31.5" stroke="#155A9C" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        `,
+        overweight: `
+          <!-- เต่าทะเลใจดี (น้ำหนักเกิน/ท้วม) -->
+          <svg width="62" height="62" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="28" fill="#FFF8D6"/>
+            <ellipse cx="16" cy="28" rx="6" ry="4" transform="rotate(-25 16 28)" fill="#81C784" stroke="#155A9C" stroke-width="2.3"/>
+            <ellipse cx="48" cy="28" rx="6" ry="4" transform="rotate(25 48 28)" fill="#81C784" stroke="#155A9C" stroke-width="2.3"/>
+            <circle cx="32" cy="15" r="6.5" fill="#81C784" stroke="#155A9C" stroke-width="2.3"/>
+            <circle cx="30" cy="14" r="1.4" fill="#155A9C"/>
+            <circle cx="34" cy="14" r="1.4" fill="#155A9C"/>
+            <ellipse cx="32" cy="35" rx="15" ry="16" fill="#4DB6AC" stroke="#155A9C" stroke-width="2.5"/>
+            <path d="M32 23L40 30L37 42H27L24 30L32 23Z" fill="#B2DFDB" stroke="#155A9C" stroke-width="2"/>
+          </svg>
+        `,
+        obese: `
+          <!-- ปลาปักเป้ากลมดุ๊กดิ๊ก (โรคอ้วน/ควรลดน้ำหนัก) -->
+          <svg width="62" height="62" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="28" fill="#FFE4EA"/>
+            <circle cx="32" cy="33" r="18" fill="#FF8A80" stroke="#155A9C" stroke-width="2.5"/>
+            <path d="M14 33C14 43 22 51 32 51C42 51 50 43 50 33H14Z" fill="#FFF9C4"/>
+            <path d="M32 11V15M32 51V55M10 33H14M50 33H54M17 18L20 21M47 18L44 21" stroke="#155A9C" stroke-width="2.5" stroke-linecap="round"/>
+            <circle cx="25" cy="29" r="2.4" fill="#155A9C"/>
+            <circle cx="39" cy="29" r="2.4" fill="#155A9C"/>
+            <ellipse cx="32" cy="35" rx="3" ry="2.2" fill="#FF5252" stroke="#155A9C" stroke-width="1.8"/>
+          </svg>
+        `
+      };
+
+      // แสดงข้อความแจ้งเตือนข้อผิดพลาด
+      function showError(message) {
+        errorText.textContent = message;
+        errorBox.classList.remove('show');
+        void errorBox.offsetWidth; // รีเซ็ตแอนิเมชันสั่น
+        errorBox.classList.add('show');
+      }
+
+      // ซ่อนข้อความแจ้งเตือน
+      function hideError() {
+        errorBox.classList.remove('show');
+      }
+
+      // ฟังก์ชันวิเคราะห์เกณฑ์ BMI (อ้างอิงเกณฑ์คนเอเชีย/กรมอนามัย) และสร้างคำแนะนำ
+      function evaluateBMI(bmi) {
+        if (bmi < 18.5) {
+          return {
+            status: 'น้ำหนักน้อย / ผอม',
+            badgeColor: '#F59E0B',
+            mascot: oceanMascots.underweight,
+            goal: '📈 คำแนะนำ: คุณควร "เพิ่มน้ำหนัก" ให้สมส่วน',
+            tips: [
+              'เพิ่มมื้ออาหารเป็น 4-5 มื้อต่อวัน โดยเลือกอาหารที่มีประโยชน์และพลังงานสูง',
+              'เน้นโปรตีนคุณภาพดี เช่น ไข่ นม ปลา อกไก่ ถั่ว เพื่อสร้างมวลกล้ามเนื้อ',
+              'ออกกำลังกายแบบเวทเทรนนิ่ง (แรงต้าน) ควบคู่กับพักผ่อนให้เพียงพอ 7-8 ชม.'
+            ]
+          };
+        } else if (bmi < 23.0) {
+          return {
+            status: 'สมส่วน (น้ำหนักปกติ)',
+            badgeColor: '#10B981',
+            mascot: oceanMascots.normal,
+            goal: '✨ คำแนะนำ: ยอดเยี่ยม! ควร "รักษาน้ำหนัก" นี้ไว้',
+            tips: [
+              'รับประทานอาหารให้ครบ 5 หมู่ในสัดส่วนพอเหมาะ ลดหวาน มัน เค็ม',
+              'ดื่มน้ำสะอาดวันละ 6-8 แก้ว เพื่อให้ร่างกายสดชื่นเหมือนสายน้ำทะเล',
+              'ออกกำลังกายสม่ำเสมออย่างน้อย 30 นาที 3-5 วันต่อสัปดาห์'
+            ]
+          };
+        } else if (bmi < 25.0) {
+          return {
+            status: 'น้ำหนักเกิน (เริ่มท้วม)',
+            badgeColor: '#F97316',
+            mascot: oceanMascots.overweight,
+            goal: '📉 คำแนะนำ: คุณควรเริ่ม "ลดน้ำหนัก" เล็กน้อย',
+            tips: [
+              'ลดเครื่องดื่มรสหวาน ชานม น้ำอัดลม และของทอด เปลี่ยนเป็นต้ม นึ่ง ย่าง',
+              'เพิ่มผักใบเขียวในทุกมื้ออาหารเพื่อให้อิ่มนานและได้ใยอาหารสูง',
+              'ขยับร่างกายมากขึ้น เช่น เดินเร็ว ปั่นจักรยาน หรือว่ายน้ำ 30 นาที/วัน'
+            ]
+          };
+        } else if (bmi < 30.0) {
+          return {
+            status: 'โรคอ้วนระดับ 1',
+            badgeColor: '#EF4444',
+            mascot: oceanMascots.obese,
+            goal: '📉 คำแนะนำ: คุณควร "ลดน้ำหนัก" อย่างจริงจัง',
+            tips: [
+              'ควบคุมปริมาณแป้งและน้ำตาลในมื้อเย็น เลี่ยงอาหารแปรรูปและมื้อดึก',
+              'ใช้สูตรจานอาหาร 2:1:1 (ผัก 2 ส่วน : ข้าวไม่ขัดสี 1 ส่วน : เนื้อสัตว์ไม่ติดมัน 1 ส่วน)',
+              'ออกกำลังกายแบบคาร์ดิโอแรงกระแทกต่ำ เช่น เดินเร็ว หรือว่ายน้ำ 4-5 วัน/สัปดาห์'
+            ]
+          };
+        } else {
+          return {
+            status: 'โรคอ้วนระดับ 2',
+            badgeColor: '#DC2626',
+            mascot: oceanMascots.obese,
+            goal: '🚨 คำแนะนำ: ควร "ลดน้ำหนัก" และดูแลสุขภาพใกล้ชิด',
+            tips: [
+              'ค่อยๆ ลดน้ำหนักอย่างปลอดภัย (สัปดาห์ละ 0.5 - 1 กก.) ไม่ควรอดอาหารหักโหม',
+              'งดน้ำหวาน ขนมขบเคี้ยว อาหารไขมันสูง และจดบันทึกอาหารที่กินแต่ละวัน',
+              'เริ่มออกกำลังกายเบาๆ ที่ไม่กระทบข้อเข่า เช่น ว่ายน้ำ เดินในน้ำ หรือปรึกษาแพทย์'
+            ]
+          };
+        }
+      }
+
+      // ฟังก์ชันหลักเมื่อกดปุ่ม Start
+      function calculateBMI() {
+        const rawWeight = weightInput.value.trim();
+        const rawHeight = heightInput.value.trim();
+
+        // ตรวจสอบว่ากรอกข้อมูลครบหรือไม่
+        if (rawWeight === '' || rawHeight === '') {
+          showError('กรุณากรอกทั้งน้ำหนัก (kg) และส่วนสูง (cm) ให้ครบถ้วนก่อนกด Start');
+          return;
+        }
+
+        const weight = parseFloat(rawWeight);
+        const heightCm = parseFloat(rawHeight);
+
+        // ตรวจสอบความถูกต้องของตัวเลข (ต้องมากกว่า 0 และอยู่ในช่วงที่เป็นไปได้)
+        if (isNaN(weight) || isNaN(heightCm) || weight <= 0 || heightCm <= 0) {
+          showError('ค่าน้ำหนักและส่วนสูงต้องเป็นตัวเลขที่มากกว่า 0 เท่านั้น');
+          return;
+        }
+
+        if (weight > 500 || heightCm < 30 || heightCm > 300) {
+          showError('กรุณาตรวจสอบค่าน้ำหนัก (ไม่เกิน 500 kg) และส่วนสูง (30 - 300 cm) ให้ถูกต้อง');
+          return;
+        }
+
+        // ข้อมูลถูกต้อง -> ซ่อนแจ้งเตือนและคำนวณ BMI
+        hideError();
+
+        // สูตร: BMI = น้ำหนัก (kg) ÷ (ส่วนสูง (cm) / 100)^2
+        const heightM = heightCm / 100;
+        const bmi = weight / (heightM * heightM);
+        const bmiFormatted = bmi.toFixed(2); // แสดงผลทศนิยม 2 ตำแหน่ง
+
+        // ดึงข้อมูลภาพการ์ตูนและคำแนะนำ
+        const result = evaluateBMI(bmi);
+
+        // อัปเดต UI แสดงผลทั้ง 3 รูปแบบ: รูปภาพ ตัวเลข และข้อความ
+        bmiMascot.innerHTML = result.mascot;
+        bmiNumber.textContent = bmiFormatted;
+        bmiStatusText.textContent = result.status;
+        bmiStatusText.style.backgroundColor = result.badgeColor;
+
+        adviceGoal.innerHTML = `<span>${result.goal}</span>`;
+        adviceList.innerHTML = result.tips
+          .map(tip => `<li><span class="advice-bullet">🐟</span><span>${tip}</span></li>`)
+          .join('');
+      }
+
+      // ฟังก์ชันล้างค่าเริ่มต้นใหม่
+      function resetForm() {
+        weightInput.value = '';
+        heightInput.value = '';
+        hideError();
+
+        bmiNumber.textContent = '--.--';
+        bmiStatusText.textContent = 'รอการคำนวณ';
+        bmiStatusText.style.backgroundColor = '#1E78CC';
+        bmiMascot.innerHTML = `
+          <svg width="58" height="58" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="26" fill="#D4F1FE"/>
+            <path d="M16 36C16 25 24 19 35 19C44 19 50 24 51 32L58 26C59 30 57 35 53 37C57 39 58 43 57 46L49 40C45 45 39 47 31 47C21 47 16 42 16 36Z" fill="#1E78CC"/>
+            <circle cx="24" cy="31" r="2.5" fill="#FFFFFF"/>
+            <path d="M20 37C22 39 25 39 27 37" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        `;
+        adviceGoal.innerHTML = `<span>🌊</span><span>กรอกน้ำหนักและส่วนสูง แล้วกด Start</span>`;
+        adviceList.innerHTML = `
+          <li><span class="advice-bullet">•</span><span>ระบบจะคำนวณค่า BMI แบบทศนิยม 2 ตำแหน่ง</span></li>
+          <li><span class="advice-bullet">•</span><span>พร้อมแนะนำว่าควร <b>เพิ่มน้ำหนัก</b> หรือ <b>ลดน้ำหนัก</b> อย่างเหมาะสม</span></li>
+        `;
+      }
+
+      // ผูกเหตุการณ์ปุ่มกดและการกด Enter ในช่องกรอกข้อมูล
+      startBtn.addEventListener('click', calculateBMI);
+      resetBtn.addEventListener('click', resetForm);
+
+      [weightInput, heightInput].forEach(input => {
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            calculateBMI();
+          }
+        });
+        input.addEventListener('input', () => {
+          if (errorBox.classList.contains('show')) {
+            hideError();
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
